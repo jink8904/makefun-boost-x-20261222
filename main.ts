@@ -1,57 +1,52 @@
-// Prints the bounty entry list stored beside this file.
-// Standard library only; nothing here touches the network.
+// Lists the posts named in POSTS.json after checking the list is sane.
+// Node standard library only; no network access anywhere.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const raw = readFileSync(join(here, "POSTS.json"), "utf8");
+const folder = dirname(fileURLToPath(import.meta.url));
 
-let data: unknown;
-try {
-  data = JSON.parse(raw);
-} catch {
-  console.error("POSTS.json is not valid JSON");
+function fail(reason: string): never {
+  console.error(`POSTS.json rejected: ${reason}`);
   process.exit(1);
+}
+
+let parsed: unknown;
+try {
+  parsed = JSON.parse(readFileSync(join(folder, "POSTS.json"), "utf8"));
+} catch {
+  fail("the file is missing or is not valid JSON");
 }
 
 const posts =
-  data !== null && typeof data === "object" && "posts" in data
-    ? (data as { posts: unknown }).posts
+  parsed !== null && typeof parsed === "object" && "posts" in parsed
+    ? (parsed as { posts: unknown }).posts
     : undefined;
 
-if (!Array.isArray(posts) || posts.length < 1 || posts.length > 4) {
-  console.error("expected between 1 and 4 post URLs");
-  process.exit(1);
-}
+if (!Array.isArray(posts)) fail("expected an object with a posts array");
+if (posts.length < 1 || posts.length > 4)
+  fail(`expected 1 to 4 posts, found ${posts.length}`);
 
 const seen = new Set<string>();
-for (const entry of posts) {
-  if (typeof entry !== "string" || entry.trim() === "") {
-    console.error("every post must be a non-empty URL string");
-    process.exit(1);
-  }
-  let parsed: URL;
+for (const post of posts) {
+  if (typeof post !== "string" || post.trim() === "")
+    fail("every post must be a non-empty string");
+  let url: URL;
   try {
-    parsed = new URL(entry);
+    url = new URL(post);
   } catch {
-    console.error(`not a valid URL: ${entry}`);
-    process.exit(1);
+    fail(`not a URL: ${post}`);
   }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    console.error(`URL must use http or https: ${entry}`);
-    process.exit(1);
-  }
-  if (seen.has(entry)) {
-    console.error(`duplicate post URL: ${entry}`);
-    process.exit(1);
-  }
-  seen.add(entry);
+  if (url.protocol !== "https:" && url.protocol !== "http:")
+    fail(`URL must start with http:// or https://: ${post}`);
+  if (seen.has(post)) fail(`duplicate post: ${post}`);
+  seen.add(post);
 }
 
-posts.forEach((url, index) => {
-  console.log(`${index + 1}. ${url}`);
-});
+posts.forEach((post, i) => console.log(`${i + 1}. ${post}`));
+const missing = 4 - posts.length;
 console.log(
-  `total: ${posts.length} ${posts.length === 1 ? "post" : "posts"} — entry list is ready`,
+  missing === 0
+    ? `total: ${posts.length} — the entry list is complete`
+    : `total: ${posts.length} — ${missing} more to reach four`,
 );
