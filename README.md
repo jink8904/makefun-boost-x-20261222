@@ -24,3 +24,8 @@ total, and exits 0. An empty list, more than four posts, a repeated
 URL, or an entry that is not a URL prints the reason instead and exits
 non-zero. The badges at the top are live and follow this entry's rank
 and reward on make.fun as the day plays out.
+
+## Posts
+
+1. https://x.com/yanethbal/status/2135513982773723611
+2. https://x.com/yanethbal/status/2135525354366496904
